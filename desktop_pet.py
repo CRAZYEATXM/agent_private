@@ -27,6 +27,9 @@ import chat_log
 import diary
 import pet_motion
 import proactive_talk as talk
+import room_life
+import room_trip
+import room_window
 from kb_ingest import filter_web_entries_for_kb, save_filtered_web_to_knowledge
 from learn_kb import LEARN_INTERVAL_HOURS, learn_query, refresh_topic, run_learning, summary_text
 from local_kb import search_local_knowledge, search_recent_entries
@@ -827,6 +830,14 @@ class DesktopPet(QWidget):
     diary.ensure_persona()
     briefing.ensure_config()
     self.initUI()
+    self.room = self._make_room()
+    self.trip = None                       # 決定她在房間還是桌面
+    if self.room:
+      self.trip = room_trip.Trip(self.room.cfg)
+      self.trip_timer = QTimer(self)
+      self.trip_timer.setInterval(100)
+      self.trip_timer.timeout.connect(self.update_trip)
+      self.trip_timer.start()
     self._init_proactive_timer()
 
   def initUI(self):
@@ -878,6 +889,138 @@ class DesktopPet(QWidget):
     else:
       self.label.setText("🤖")
       self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+  # ── 小房間 ──
+  def _make_room(self):
+    """建立小房間（room.json 的 window.enabled 可以關掉）；開不起來就回傳 None，照舊待在桌面"""
+    try:
+      cfg = room_window.rc.load_config(room_window.rc.CONFIG_PATH)
+      if not room_window.rc.window_options(cfg)["enabled"]:
+        return None
+      room = room_window.RoomWindow(cfg, activity=self.current_activity, is_paused=self._motion_paused,
+                                    status=self.speech_label.text, open_menu=self.open_menu,
+                                    count_articles=lambda day: len(diary.learned_articles(day)),
+                                    count_diary=self._count_diary,
+                                    has_briefing=lambda day: bool(briefing.read(day)))
+    except Exception as e:                 # 房間只是附加功能，任何原因壞掉都不能連累桌寵
+      print(f"[ROOM] 房間開不起來，她留在桌面：{e!r}", flush=True)
+      return None
+    room.ghost_clicked.connect(self.open_chat_dialog)
+    room.item_clicked.connect(self.on_room_item)
+    room.closed_by_user.connect(self.leave_room)
+    room.left_room.connect(self.on_left_room)
+    return room
+
+  @staticmethod
+  def _count_diary() -> int:
+    """寫過幾天日記：只數檔名，不打開內容"""
+    if not os.path.isdir(diary.DIARY_DIR):
+      return 0
+    return sum(bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", n)) for n in os.listdir(diary.DIARY_DIR))
+
+  def on_room_item(self, kind: str):
+    """房間裡的家具被點了：打開對應的現有功能"""
+    try:
+      if kind == "mailbox":
+        self.show_today_briefing()
+      elif kind == "diary":
+        self.show_latest_diary()
+      elif kind == "bookshelf":
+        opts, today = self.room.opts, date.today()
+        days = (today - timedelta(days=i) for i in range(opts["book_look_back_days"]))
+        self.room.say(room_life.book_line(([a[1] for a in diary.learned_articles(d)] for d in days),
+                                          opts["book_titles"], opts["book_title_chars"]))
+    except Exception as e:
+      print(f"[ROOM] 打不開 {kind}：{e!r}", flush=True)
+      self.room.say("現在打不開，等等再試")
+
+  def start(self):
+    """啟動時：上次房間是開著的就住房間，不然待在桌面"""
+    if self.room and self.room.start_visible:
+      self.enter_room()
+    elif self.room:
+      self.leave_room()
+    else:
+      self.show()
+
+  def enter_room(self):
+    """（重新）打開房間，她直接在裡面"""
+    self.room.open_room()
+    self.trip.go_home()
+    self.sync_place()
+
+  def leave_room(self):
+    """房間藏起來了：她待在桌面"""
+    self.trip.lose_room()
+    self.sync_place()
+
+  # ── 出門與回家 ──
+  def sync_place(self):
+    """照 trip 的答案顯示：同一時間只有一隻"""
+    brain = self.room.brain
+    if self.trip.on_desk:
+      if brain.state != "gone":
+        brain.vanish()
+      if not self.isVisible():
+        self.show()
+        if self.motion:
+          self.motion.resume()
+    else:
+      if self.isVisible():
+        self.hide()
+      if self.motion:
+        self.motion.suspend()
+      if brain.state == "gone":
+        brain.come_in()
+    self.room.advance(0)                   # 馬上重畫，不留下多一隻的那一格
+
+  def call_out(self):
+    """叫她出來"""
+    if self.current_activity() or self._motion_paused():
+      self.room.say("現在走不開，等等再出門")
+    elif self.trip.leave():
+      self.room.brain.go_out(called=True)
+
+  def call_home(self):
+    """叫她回家"""
+    if self.trip.go_back():
+      self.motion.fly_home(self.room.door_point(), self.trip.opts["fly_px_per_sec"])
+
+  def on_left_room(self):
+    """她走到房間門口了：馬上換桌面上的她從門口飛出來"""
+    if self.trip.place != "leaving":
+      return
+    self.trip.at_door()
+    self.motion.place_at(self.room.door_point())
+    self.sync_place()
+    self.raise_()
+    self.motion.fly_out(self.trip.opts["fly_px_per_sec"], self.room.frameGeometry())
+
+  def update_trip(self):
+    """每 0.1 秒看一次：該不該出門或回家、到門口了沒"""
+    if not self.motion or not self.room.isVisible():
+      return
+    trip, brain, motion = self.trip, self.room.brain, self.motion
+    free = not self.current_activity() and not self._motion_paused()
+    can_leave = free and brain.state in ("idle", "walk", "gaze") and not brain.late and self.room.grab_at is None
+    can_return = free and motion.brain.state in ("idle", "float", "sneak", "peek", "sleep")
+    event = trip.tick(self.trip_timer.interval(), can_leave, can_return)
+    speed, door = trip.opts["fly_px_per_sec"], self.room.door_point()
+    if event == "leave":
+      brain.go_out()
+    elif event == "return":
+      motion.fly_home(door, speed)
+    elif trip.place == "leaving":
+      if not brain.is_leaving:             # 路上有事、被嚇到或被點了
+        trip.give_up()
+    elif trip.place == "returning":
+      if (motion.body_center() - door).manhattanLength() <= 4 and motion.brain.state != "drag":
+        trip.at_door()
+        self.sync_place()
+      elif motion.is_flying():
+        motion.fly_home(door, speed)       # 房間可能被拖走了，每次都重新對準門口
+      else:                                # 被抓住或被點了
+        trip.give_up()
 
   def _motion_paused(self) -> bool:
     """聊天視窗開著：不要自己飄走，也不躲、不跟"""
@@ -1060,6 +1203,8 @@ class DesktopPet(QWidget):
     self.open_chat_dialog()
     if text:
       self.chat_dialog.append_message("Evernight", text)
+      if self.room:
+        self.room.mark_briefing_seen()     # 看過了，信箱的燈熄掉
     elif self.brief_worker is not None and self.brief_worker.isRunning():
       self.chat_dialog.append_message("Evernight", "簡報還在整理中，等我一下。")
     else:
@@ -1163,6 +1308,8 @@ class DesktopPet(QWidget):
     self.last_user_at = datetime.now()
     if self.motion:
       self.motion.note_activity()
+    if self.room:
+      self.room.brain.on_interact()
 
     if self.classify_ctrl.is_waiting_user():
       self.open_chat_dialog()
@@ -1231,6 +1378,9 @@ class DesktopPet(QWidget):
       was_click = self.dragging and not self.moved_during_drag
       if self.dragging and self.motion:
         self.motion.on_release(was_click)   # 點擊：開心揮手；拖完放開：沉一下再浮回來
+        if not was_click and self.room and self.trip.on_desk and self.room.covers(self.motion.body_center()):
+          self.trip.go_home()               # 拖進房間：直接回家
+          self.sync_place()
       self.dragging = False
       self.moved_during_drag = False
       event.accept()
@@ -1238,6 +1388,10 @@ class DesktopPet(QWidget):
         self.open_chat_dialog()
 
   def contextMenuEvent(self, event):
+    self.open_menu(event.globalPos())
+
+  def open_menu(self, pos: QPoint):
+    """右鍵選單，桌面上的她和小房間共用"""
     menu = QMenu(self)
     menu.setStyleSheet("""
         QMenu {
@@ -1255,6 +1409,17 @@ class DesktopPet(QWidget):
         }
     """)
 
+    if self.room and self.room.isVisible():
+      self.room.add_menu_items(menu)
+      if self.motion and self.trip.on_desk:
+        menu.addAction("叫她回家").triggered.connect(self.call_home)
+      elif self.motion:
+        menu.addAction("叫她出來").triggered.connect(self.call_out)
+      menu.addSeparator()
+    elif self.room:
+      menu.addAction("🏠 回房間").triggered.connect(self.enter_room)
+      menu.addSeparator()
+
     action_chat = menu.addAction("💬 開啟聊天對話框...")
     action_agent_cmd = menu.addAction("🪄 快速輸入單行指令...")
     action_maintain = menu.addAction("🧹 立即清理與分類網路資料")
@@ -1266,7 +1431,7 @@ class DesktopPet(QWidget):
     menu.addSeparator()
     action_quit = menu.addAction("❌ 關閉桌寵")
 
-    chosen = menu.exec(event.globalPos())
+    chosen = menu.exec(pos)
 
     if chosen == action_chat:
       self.open_chat_dialog()
@@ -1301,5 +1466,5 @@ class DesktopPet(QWidget):
 if __name__ == "__main__":
   app = QApplication(sys.argv)
   pet = DesktopPet()
-  pet.show()
+  pet.start()
   sys.exit(app.exec())

@@ -9,3 +9,9 @@ generated_py/
 agent_failures.txt
 __pycache__/
 *_before_*.py
+room_state.json
+room_state.json.tmp
+batch_full_log.txt
+batch_report.txt
+my_lessons.txt
+.env

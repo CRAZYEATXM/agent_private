@@ -100,7 +100,7 @@ def load_config(path: str = CONFIG_PATH) -> dict:
 # 只播一次的動作 → 播完接著做什麼
 ONE_SHOT_NEXT = {"drop": "idle", "happy": "idle", "shy": "hide", "hide": "peek"}
 # 狀態 → 動畫名稱（沒列的就是同名）
-STATE_ANIM = {"fetch": "float"}
+STATE_ANIM = {"fetch": "float", "trip": "float"}
 
 
 class MotionBrain:
@@ -170,6 +170,19 @@ class MotionBrain:
     self.target = window_pos_at_folder
     self._set("fetch")
 
+  def leave(self):
+    """離開桌面：手上的事都放下，回來時從發呆開始"""
+    self.target = None
+    self.folder_out = self._carry_drops = False
+    self.events.clear()
+    self._set("idle")
+
+  def fly_to(self, target: tuple[float, float], speed: float):
+    """飛到指定位置（視窗左上角），到了就發呆"""
+    self._carry_drops = False
+    self.target, self._trip_speed = target, speed
+    self._set("trip")
+
   def steal_now(self):
     self._steal_clock = self._next_steal_ms
 
@@ -192,6 +205,9 @@ class MotionBrain:
 
     if s == "drag":
       return None
+
+    if s == "trip":                        # 出門、回家：專心飛，不會被嚇到，也不停下來做事
+      return self._move_to_target(pos, bounds, dt, self._trip_speed, arrive=lambda: self._set("idle"))
 
     # 只播一次的動作：播完接下一個
     if s in ONE_SHOT_NEXT:
@@ -377,7 +393,7 @@ class MotionBrain:
 
 # ───────── Qt 這層 ─────────
 try:
-  from PyQt6.QtCore import QObject, QPoint, Qt, QTimer
+  from PyQt6.QtCore import QObject, QPoint, QRect, Qt, QTimer
   from PyQt6.QtGui import QCursor, QGuiApplication, QPixmap, QTransform
   from PyQt6.QtWidgets import QLabel, QWidget
 except ImportError:   # 沒有 PyQt6 時，MotionBrain 還是可以單獨用
@@ -480,6 +496,43 @@ class PetMotion(QObject):
   def on_release(self, was_click: bool):
     self._fpos = (float(self.widget.x()), float(self.widget.y()))   # 被拖過，從新位置接著算
     self.brain.on_release(was_click)
+
+  def suspend(self):
+    """她進房間了，桌面這邊先停：不再移動、不放假資料夾，桌面上的假資料夾也收掉"""
+    self.timer.stop()
+    if self.folder is not None:
+      self.folder.hide()
+    self.brain.leave()
+
+  def resume(self):
+    """她回到桌面：從視窗現在的位置接著動"""
+    self._fpos = (float(self.widget.x()), float(self.widget.y()))
+    self.brain.note_activity()
+    self.timer.start()
+
+  # ── 出門與回家 ──
+  def body_center(self) -> QPoint:
+    return self.widget.pos() + self._body_center_offset()
+
+  def is_flying(self) -> bool:
+    return self.brain.state == "trip"
+
+  def place_at(self, door: QPoint):
+    """把身體中心放在門口（螢幕座標）；要在視窗顯示之前做，才不會先在舊位置閃一下"""
+    self.widget.move(door - self._body_center_offset())
+
+  def fly_out(self, speed: float, avoid):
+    """從現在的位置飛到桌面上某處；avoid 是房間的範圍，盡量不停在房間上"""
+    size = self.widget.size()
+    for _ in range(30):
+      target = self.brain._pick_target(self._bounds())
+      if not avoid.intersects(QRect(QPoint(int(target[0]), int(target[1])), size)):
+        break
+    self.brain.fly_to(target, speed)
+
+  def fly_home(self, door: QPoint, speed: float):
+    p = door - self._body_center_offset()
+    self.brain.fly_to((float(p.x()), float(p.y())), speed)
 
   # ── 位置換算 ──
   def _body_center_offset(self) -> QPoint:
