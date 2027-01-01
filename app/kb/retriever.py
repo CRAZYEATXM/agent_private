@@ -10,9 +10,9 @@ os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from code_parser import CodeParser
-from doc_parser import DocParser
-from vector_db import SKIP_DIR_NAMES, LocalVectorDB, infer_zone_and_subtopic
+from app.kb.code_parser import CodeParser
+from app.kb.doc_parser import DocParser
+from app.kb.vector_db import SKIP_DIR_NAMES, LocalVectorDB, infer_zone_and_subtopic
 
 # 預設用多語言模型（中文筆記）。第一次使用會下載模型；下載失敗時退回英文模型並提示。
 DEFAULT_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"

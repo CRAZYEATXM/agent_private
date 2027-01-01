@@ -3,11 +3,11 @@
 「她在哪一邊」只由 Trip 決定，房間和桌面兩個視窗都照它的答案顯示，才不會同時出現兩隻或兩隻都不見。
 
 單獨執行，印出模擬一天的出門紀錄：
-  python room_trip.py
+  python -m app.body.room_trip
 """
 import random
 
-import room_config as rc
+from app.body import room_config as rc
 
 
 class Trip:

@@ -5,9 +5,9 @@
 """
 import copy, json, math, os
 
-import room_geometry as geo
+from app.paths import ROOT
+from app.body import room_geometry as geo
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(ROOT, "room.json")
 STATE_PATH = os.path.join(ROOT, "room_state.json")
 

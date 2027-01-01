@@ -18,6 +18,8 @@ import sys
 import time
 from datetime import datetime
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # 直接執行時也找得到 app/
+
 # ───────────────────────── 設定 ─────────────────────────
 REPEATS = 3          # 舊題（會依它們的失敗來改程式）每題跑幾次
 HOLDOUT_REPEATS = 3  # 新題（只看不改）每題跑幾次；趕時間可以改成 1
@@ -569,9 +571,9 @@ def run_batch(agent=None, tasks=None, repeats=REPEATS, report_file=REPORT_FILE, 
               holdout_repeats=HOLDOUT_REPEATS):
     if tasks is None:
         tasks = selected_tasks()
-    from workspace_paths import GENERATED_CODE_DIR, GENERATED_TEST_DIR
+    from app.agent.workspace_paths import GENERATED_CODE_DIR, GENERATED_TEST_DIR
     if agent is None:
-        from main import CodeAgent
+        from app.agent.main import CodeAgent
         agent = CodeAgent()
     lib = getattr(agent, "solutions", None)
     if lib is not None:

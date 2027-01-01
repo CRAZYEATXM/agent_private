@@ -17,11 +17,12 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 from urllib.parse import urlparse
 
-from kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
-from kb_common import URL_PATTERN
-from news_evidence import looks_simplified
+from app.paths import ROOT
+from app.kb.kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
+from app.kb.kb_common import URL_PATTERN
+from app.kb.news_evidence import looks_simplified
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = ROOT
 CONFIG_PATH = os.path.join(BASE_DIR, "briefing.json")
 BRIEF_DIR = os.path.join(BASE_DIR, "briefing")
 WEB_DIR = os.path.join(BASE_DIR, "knowledge", "web")

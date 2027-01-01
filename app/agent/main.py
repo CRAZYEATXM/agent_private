@@ -14,12 +14,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable
 
-from code_edit import EditError, apply_edit, find_definitions
-from lessons import LessonStore, real_error_type, user_lessons_for
-from retriever import CodeRetriever
-from solutions import SolutionLibrary, refs_block
+from app.paths import module_names
+from app.agent.code_edit import EditError, apply_edit, find_definitions
+from app.agent.lessons import LessonStore, real_error_type, user_lessons_for
+from app.kb.retriever import CodeRetriever
+from app.agent.solutions import SolutionLibrary, refs_block
 import requests
-from workspace_paths import (
+from app.agent.workspace_paths import (
     GENERATED_CODE_DIR,
     GENERATED_TEST_DIR,
     build_subprocess_env,
@@ -2933,8 +2934,8 @@ class CodeAgent:
         return ""
       return text
 
-    # 專案根目錄既有的檔名（含核心檔案）不能被同名模組蓋過，否則測試會 import 到錯的檔
-    taken = {f[:-3] for f in os.listdir(".") if f.endswith(".py")}
+    # 專案既有的檔名（含核心檔案）不能被同名模組蓋過，否則測試會 import 到錯的檔
+    taken = module_names()
     taken |= {f[:-3] for f in PROTECTED_CORE_FILES if f.endswith(".py")}
     try:
       result = run_pipeline(

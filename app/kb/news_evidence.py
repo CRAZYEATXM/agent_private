@@ -16,7 +16,7 @@ import re
 from typing import Optional
 from urllib.parse import urlsplit
 
-from kb_common import canonical_url
+from app.kb.kb_common import canonical_url
 
 DEFAULT_WINDOWS_DAYS = (0, 1, 7)
 

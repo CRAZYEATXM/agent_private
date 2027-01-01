@@ -21,21 +21,21 @@ from PyQt6.QtWidgets import (
 )
 
 # 匯入核心 CodeAgent、本地知識檢索、外部網頁摘要搜尋工具、前置思考模組與獨立巡檢控制器
-import autonomy as auto
-import briefing
-import chat_log
-import diary
-import features
-import pet_motion
-import proactive_talk as talk
-import room_life
-import room_trip
-import room_window
-from kb_ingest import filter_web_entries_for_kb, save_filtered_web_to_knowledge
-from learn_kb import LEARN_INTERVAL_HOURS, learn_query, refresh_topic, run_learning, summary_text
-from local_kb import search_local_knowledge, search_recent_entries
-from main import CodeAgent
-from news_evidence import (
+from app.life import autonomy as auto
+from app.life import briefing
+from app.life import chat_log
+from app.life import diary
+from app import features
+from app.body import pet_motion
+from app.life import proactive_talk as talk
+from app.body import room_life
+from app.body import room_trip
+from app.body import room_window
+from app.kb.kb_ingest import filter_web_entries_for_kb, save_filtered_web_to_knowledge
+from app.kb.learn_kb import LEARN_INTERVAL_HOURS, learn_query, refresh_topic, run_learning, summary_text
+from app.kb.local_kb import search_local_knowledge, search_recent_entries
+from app.agent.main import CodeAgent
+from app.kb.news_evidence import (
     build_news_cards,
     news_answer_prefix,
     render_news_items,
@@ -45,9 +45,9 @@ from news_evidence import (
     vector_hits_to_entries,
     source_urls_for_log,
 )
-from pre_think import pre_think_chat_sources, pre_think_route
-from proactive_kb import ProactiveClassifyController, is_manual_classify_command
-from web_search import search_web_snippets
+from app.agent.pre_think import pre_think_chat_sources, pre_think_route
+from app.kb.proactive_kb import ProactiveClassifyController, is_manual_classify_command
+from app.kb.web_search import search_web_snippets
 
 
 # 同一時間只能有一個多腦管線在跑（管線裡有共用的統計與失敗紀錄）：你交辦的任務和它自己的練習輪流

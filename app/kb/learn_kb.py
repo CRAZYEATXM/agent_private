@@ -17,15 +17,16 @@ import os
 from datetime import date, datetime, timedelta
 from typing import Callable
 
-import chat_log
-from kb_classify import (
+from app.paths import ROOT
+from app.life import chat_log
+from app.kb.kb_classify import (
     DEFAULT_TOPICS_PATH,
     _sanitize_slug,
     load_topic_definitions,
     prune_stale_web_cache,
 )
-from kb_common import URL_PATTERN, canonical_url
-from kb_ingest import filter_web_entries_for_kb, save_filtered_web_to_knowledge
+from app.kb.kb_common import URL_PATTERN, canonical_url
+from app.kb.kb_ingest import filter_web_entries_for_kb, save_filtered_web_to_knowledge
 
 LEARN_INTERVAL_HOURS = 1   # 多久學一次（桌寵在忙就跳過這一輪）
 TOPICS_PER_RUN = 3         # 每次學幾個主題（輪流）
@@ -36,7 +37,7 @@ FOLLOW_SLUG = "follow"     # 追蹤話題存成 auto_follow.md
 AUTO_KEEP_DAYS = 14        # 自動學來的文章保留幾天（依文章日期）
 AUTO_PREFIX = "auto_"      # 自動學習檔的檔名開頭（分類巡檢會略過這些檔）
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = ROOT
 DEFAULT_WEB_DIR = os.path.join(BASE_DIR, "knowledge", "web")
 STATE_FILE = ".learn_state.json"
 
@@ -146,7 +147,7 @@ def pick_follow(candidates: list[str], follow_state: dict, now: datetime) -> str
 
 
 def default_search(query: str) -> str:
-  from web_search import search_web_snippets
+  from app.kb.web_search import search_web_snippets
   return search_web_snippets(query, max_results=6, max_chars=4000, scrape_top_n=3, article_max_chars=1200)
 
 

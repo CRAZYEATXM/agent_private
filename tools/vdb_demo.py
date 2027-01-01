@@ -1,11 +1,13 @@
 """
 單獨測試向量庫，不經過桌寵。
 在 VS Code 直接按「執行」就會跑下面 QUERIES 裡的每一句；要測別的就改這個清單。
-（也支援終端機：python vdb_demo.py "問題" 5 web）
+（也支援終端機：python tools/vdb_demo.py "問題" 5 web）
 """
+import os
 import sys
 
-from retriever import CodeRetriever
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # 直接執行時也找得到 app/
+from app.kb.retriever import CodeRetriever
 
 # ===== 在這裡改要測的問題 =====
 QUERIES = [

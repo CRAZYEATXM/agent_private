@@ -1,7 +1,7 @@
 """幽靈的小房間：房間視窗（她住在裡面閒晃、做事、睡覺、躲游標）
 
 桌寵開著時由 desktop_pet.py 建立；也能單獨執行（不載入模型）：
-  python room_window.py
+  python -m app.body.room_window
   - 左鍵拖曳移動房間，放開就記住位置；點她會開心揮手
   - 點盆栽澆水；點信箱、日記本、書架只顯示點到什麼（真的功能在桌寵裡）
   - 右鍵選單：隱藏、置頂、倍率、結束
@@ -25,9 +25,9 @@ from PyQt6.QtGui import (QAction, QActionGroup, QColor, QCursor, QFont, QFontMet
                          QPainter, QPen, QPixmap)
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 
-import room_brain
-import room_config as rc
-import room_life
+from app.body import room_brain
+from app.body import room_config as rc
+from app.body import room_life
 
 PLAY_ONCE = ("shy", "happy")               # 這些狀態的動作只播一次，停在最後一格
 

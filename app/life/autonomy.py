@@ -18,10 +18,11 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Callable
 
-import chat_log
-from news_evidence import looks_simplified
+from app.paths import ROOT, module_names
+from app.life import chat_log
+from app.kb.news_evidence import looks_simplified
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = ROOT
 AUTONOMY_MINUTES = 30                 # 閒著時多久一次自主時間
 DAILY_LIMITS = {"search": 6, "practice": 3, "notes": 2}   # 每天最多幾次（聊天照主動說話的規則）
 HEAVY = {"practice"}                  # 重的事：使用者在用電腦時不做
@@ -319,10 +320,10 @@ def run_practice(task: str, llm: Callable, *, bases=None, log=print,
                  code_dir: str = PRACTICE_CODE_DIR, test_dir: str = PRACTICE_TEST_DIR,
                  fail_log: str = PRACTICE_FAIL_LOG) -> dict:
   """用多腦管線練習一題，只寫在 practice/ 裡；失敗紀錄寫到 practice/practice_failures.txt（不混進 agent_failures.txt）"""
-  import main
+  from app.agent import main
   os.makedirs(code_dir, exist_ok=True)
   os.makedirs(test_dir, exist_ok=True)
-  taken = {f[:-3] for f in os.listdir(BASE_DIR) if f.endswith(".py")}
+  taken = module_names()
   taken |= {f[:-3] for f in getattr(main, "PROTECTED_CORE_FILES", ()) if f.endswith(".py")}
   old_log = main.FAIL_LOG_FILE
   main.FAIL_LOG_FILE = fail_log

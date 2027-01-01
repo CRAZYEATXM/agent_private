@@ -2,7 +2,7 @@ from datetime import datetime
 import re
 from typing import Any, Callable
 
-from kb_classify import WebClassifySession
+from app.kb.kb_classify import WebClassifySession
 
 _MANUAL_CLASSIFY_RE = re.compile(
     r"(分類|整理).*(網路資料|暫存|知識|網頁|web_auto)|^(立刻|馬上|幫我)?(分類|整理網路資料)$"

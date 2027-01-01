@@ -18,11 +18,12 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Callable
 
-import chat_log
-from kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
-from news_evidence import looks_simplified
+from app.paths import ROOT
+from app.life import chat_log
+from app.kb.kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
+from app.kb.news_evidence import looks_simplified
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = ROOT
 DIARY_DIR = os.path.join(BASE_DIR, "diary")
 JOURNAL_DIR = os.path.join(BASE_DIR, "knowledge", "memory", "journal")
 WEB_DIR = os.path.join(BASE_DIR, "knowledge", "web")

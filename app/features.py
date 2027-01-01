@@ -9,7 +9,9 @@
 import json
 import os
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "features.json")
+from app.paths import ROOT
+
+CONFIG_PATH = os.path.join(ROOT, "features.json")
 DEFAULTS = {"coding": True}
 
 CODING_OFF_REPLY = "寫程式功能目前關閉中，這個我先不做。想聊天或問問題都可以找我。"

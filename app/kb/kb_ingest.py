@@ -3,7 +3,7 @@ import hashlib
 import os
 import re
 
-from kb_common import URL_PATTERN, WEB_AUTO_LOCK, canonical_url
+from app.kb.kb_common import URL_PATTERN, WEB_AUTO_LOCK, canonical_url
 
 _DATE_PATTERNS = [
     re.compile(r"\[(20\d{2}[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01]))\]"),

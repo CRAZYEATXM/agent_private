@@ -4,7 +4,7 @@ RoomBrain 只做決定：每一格告訴它「過了多久、她在做什麼、�
 它回答「她在哪個位置、播哪個動作、面向哪邊」。畫面由房間視窗負責（第 4 步）。
 
 單獨執行，印出一段模擬過程：
-  python room_brain.py
+  python -m app.body.room_brain
 """
 import json
 import math
@@ -12,8 +12,8 @@ import os
 import random
 from collections import deque
 
-import room_config as rc
-import room_geometry as geo
+from app.body import room_config as rc
+from app.body import room_geometry as geo
 
 GHOST_W, GHOST_H = 10, 28                 # 她占的地板邊長、身高（跟算遮擋時用的一樣）
 

@@ -14,8 +14,8 @@ from PyQt6.QtGui import QImage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
-import room_geometry as geo
-from room_config import DEFAULTS, load_config
+from app.body import room_geometry as geo
+from app.body.room_config import DEFAULTS, load_config
 
 TIMES = ("dawn", "day", "dusk", "night")
 SHELF_ROWS, BOOKS_PER_ROW = 3, 8          # 書架造型決定的容量：3 層 × 8 本

@@ -4,12 +4,12 @@ RoomLife 回答：現在是哪個時段、書架有幾本書、日記多厚、�
 「學了幾篇、寫了幾天」由外面讀好再告訴它，所以可以用假的時間和數字模擬。
 
 單獨執行，印出一段模擬過程：
-  python room_life.py
+  python -m app.body.room_life
 """
 import random
 from datetime import date, datetime, timedelta
 
-import room_config as rc
+from app.body import room_config as rc
 
 
 def book_line(titles_by_day, count, chars, rng=random):

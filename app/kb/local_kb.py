@@ -3,7 +3,7 @@ import re
 from datetime import date
 from typing import Optional
 
-from kb_common import URL_PATTERN, canonical_url
+from app.kb.kb_common import URL_PATTERN, canonical_url
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".markdown", ".json", ".csv", ".log"}
 _NON_CJK_TOKEN_PATTERN = re.compile(r"[a-z0-9_]+(?:\.[a-z0-9_]+)*")

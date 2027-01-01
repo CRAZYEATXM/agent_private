@@ -15,7 +15,9 @@ import os
 import threading
 from datetime import date, datetime, timedelta
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from app.paths import ROOT
+
+BASE_DIR = ROOT
 LOG_DIR = os.path.join(BASE_DIR, ".agent_memory", "chat_logs")
 KEEP_DAYS = 90          # 對話紀錄保留幾天
 RESTORE_MESSAGES = 12   # 重開桌寵時載入今天最後幾句

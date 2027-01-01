@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
-from news_evidence import looks_simplified
+from app.kb.news_evidence import looks_simplified
 
 COOLDOWN_MINUTES = 60          # 主動訊息之間至少隔多久
 QUIET_AFTER_USER_MINUTES = 20  # 使用者剛說過話的這段時間內不主動開口

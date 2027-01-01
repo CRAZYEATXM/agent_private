@@ -6,7 +6,8 @@ import os
 import re
 from typing import Any, Callable
 
-from kb_common import URL_PATTERN, WEB_AUTO_LOCK, canonical_url
+from app.paths import ROOT
+from app.kb.kb_common import URL_PATTERN, WEB_AUTO_LOCK, canonical_url
 
 _SIG_BLOCK_RE = re.compile(
     r"(<!--\s*kb_sig:[a-zA-Z0-9_-]+\s*-->\s*\n(?:.*?\n)*?)(?=\n?<!--\s*kb_sig:|\Z)",
@@ -20,7 +21,7 @@ _TITLE_RE = re.compile(r"^##\s*\[[^\]]+\]\s*(.+)$", re.MULTILINE)
 _SUMMARY_RE = re.compile(r"^-\s*摘要：\s*(.+)$", re.MULTILINE)
 _SOURCE_RE = re.compile(r"^-\s*來源：\s*(.+)$", re.MULTILINE)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = ROOT
 DEFAULT_WEB_AUTO_PATH = os.path.join(BASE_DIR, "knowledge", "web", "web_auto.md")
 DEFAULT_OUTPUT_DIR = os.path.join(BASE_DIR, "knowledge", "web")
 DEFAULT_TOPICS_PATH = os.path.join(BASE_DIR, "knowledge", "web", "topics.json")
