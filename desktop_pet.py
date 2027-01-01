@@ -25,6 +25,7 @@ import autonomy as auto
 import briefing
 import chat_log
 import diary
+import features
 import pet_motion
 import proactive_talk as talk
 import room_life
@@ -465,6 +466,11 @@ class AgentWorkerThread(QThread):
           history_text=recent_chat,
           last_run_summary=last_run,
       )
+      if need_coding_agent and not features.is_on("coding"):
+        # 寫程式功能關著（features.json）：只說明，不啟動 CodeAgent
+        self.reply_signal.emit(features.CODING_OFF_REPLY)
+        self.finished_signal.emit("已回覆在對話框")
+        return
       self.kind = "task" if need_coding_agent else "chat"
 
       if need_coding_agent:
@@ -582,11 +588,12 @@ class AutonomyWorkerThread(QThread):
       for i in range(auto.NOTE_DAYS):
         learned += diary.learned_articles(today - timedelta(days=i))
       topics = auto.note_topics(learned, auto.records_since(today, auto.NOTE_DAYS))
-      retry = auto.retry_candidates(auto.records_since(today, auto.RETRY_DAYS))
+      can_code = features.is_on("coding")   # 關著就不練習，也不提沒寫好的程式
+      retry = auto.retry_candidates(auto.records_since(today, auto.RETRY_DAYS)) if can_code else []
       searched = auto.recent_searches(auto.records_since(today, 3))
       counts = auto.counts_today(today_recs)
       avail = auto.available_actions(now, counts, self.last_user, can_chat=self.can_chat,
-                                     has_note_topics=bool(topics))
+                                     has_note_topics=bool(topics), can_code=can_code)
       state = auto.state_text(now, self.last_user, counts, today_recs, retry, topics, searched,
                               [t for _, t, _ in learned])
       raw = self._llm(auto.choose_prompt(diary.persona_block(), state, avail), temperature=0.7, num_predict=200)
@@ -715,6 +722,7 @@ class ChatDialog(QDialog):
 
     self.status_label = QLabel(
         "狀態：待機中（可聊天、問問題，或直接輸入寫程式需求）"
+        if features.is_on("coding") else "狀態：待機中（可聊天、問問題）"
     )
     self.status_label.setStyleSheet("color: #555555; font-size: 12px;")
     layout.addWidget(self.status_label)
@@ -735,7 +743,10 @@ class ChatDialog(QDialog):
 
     input_row = QHBoxLayout()
     self.input_box = QLineEdit(self)
-    self.input_box.setPlaceholderText("跟我聊聊天、問問題，或叫我幫你寫程式...")
+    self.input_box.setPlaceholderText(
+        "跟我聊聊天、問問題，或叫我幫你寫程式..."
+        if features.is_on("coding") else "跟我聊聊天、問問題..."
+    )
     self.input_box.setStyleSheet("padding: 6px; font-size: 13px;")
     self.input_box.returnPressed.connect(self._emit_message)
 
@@ -818,6 +829,7 @@ class DesktopPet(QWidget):
     else:
       self.chat_dialog.append_message(
           "Evernight", "嗨！你可以點我聊天、問問題，或叫我幫你寫程式。"
+          if features.is_on("coding") else "嗨！你可以點我聊天、問問題。"
       )
 
     self.dragging = False

@@ -78,13 +78,15 @@ def counts_today(today_recs: list[dict]) -> dict[str, int]:
 
 
 def available_actions(now: datetime, counts: dict[str, int], last_user: datetime | None, *,
-                      can_chat: bool, has_note_topics: bool) -> list[str]:
+                      can_chat: bool, has_note_topics: bool, can_code: bool = True) -> list[str]:
   user_active = last_user is not None and now - last_user < timedelta(minutes=USER_ACTIVE_MINUTES)
   out = []
   for a in ("search", "practice", "notes"):
     if counts.get(a, 0) >= DAILY_LIMITS[a]:
       continue
     if a in HEAVY and user_active:
+      continue
+    if a == "practice" and not can_code:   # 寫程式功能關著（features.json）
       continue
     if a == "notes" and not has_note_topics:
       continue
