@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 from urllib.parse import urlparse
 
+from app.pet_name import pet_name
 from app.paths import ROOT
 from app.kb.kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
 from app.kb.kb_common import URL_PATTERN
@@ -180,7 +181,7 @@ def clean_opener(text: str, max_chars: int = OPENER_MAX_CHARS) -> str:
   t = re.sub(r"```\w*", "", text or "").replace("```", "").strip()
   if not t or t.startswith("LLM 呼叫失敗") or looks_simplified(t) or _SIMPLIFIED_BITS.search(t):
     return ""
-  t = re.sub(r"^(?:Evernight|開場|回覆)\s*[:：]\s*", "", t)
+  t = re.sub(rf"^(?:{re.escape(pet_name())}|開場|回覆)\s*[:：]\s*", "", t)
   t = " ".join(l.strip() for l in t.splitlines() if l.strip()).strip("「」\"'")
   return "" if len(t) > max_chars else t
 

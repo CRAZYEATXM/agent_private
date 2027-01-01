@@ -26,6 +26,7 @@ from app.life import briefing
 from app.life import chat_log
 from app.life import diary
 from app import features
+from app.pet_name import pet_name
 from app.body import pet_motion
 from app.life import proactive_talk as talk
 from app.body import room_life
@@ -713,7 +714,7 @@ class ChatDialog(QDialog):
 
   def __init__(self, parent=None):
     super().__init__(parent)
-    self.setWindowTitle("Evernight 聊天對話框")
+    self.setWindowTitle(f"{pet_name()}的聊天對話框")
     self.resize(440, 520)
     self._init_ui()
 
@@ -823,12 +824,12 @@ class DesktopPet(QWidget):
     self.chat_dialog = ChatDialog(self)
     self.chat_dialog.send_requested.connect(self.handle_user_message)
     if self.chat_history:
-      self.chat_dialog.append_message("Evernight", "（接續今天稍早的對話）")
+      self.chat_dialog.append_message(pet_name(), "（接續今天稍早的對話）")
       for role, content in self.chat_history:
-        self.chat_dialog.append_message("你" if role == "user" else "Evernight", content)
+        self.chat_dialog.append_message("你" if role == "user" else pet_name(), content)
     else:
       self.chat_dialog.append_message(
-          "Evernight", "嗨！你可以點我聊天、問問題，或叫我幫你寫程式。"
+          pet_name(), "嗨！你可以點我聊天、問問題，或叫我幫你寫程式。"
           if features.is_on("coding") else "嗨！你可以點我聊天、問問題。"
       )
 
@@ -1131,10 +1132,10 @@ class DesktopPet(QWidget):
     got = diary.latest_diary()
     self.open_chat_dialog()
     if got is None:
-      self.chat_dialog.append_message("Evernight", "我還沒有寫過日記喔。")
+      self.chat_dialog.append_message(pet_name(), "我還沒有寫過日記喔。")
     else:
       day, text = got
-      self.chat_dialog.append_message(f"Evernight 的日記（{day}）", text)
+      self.chat_dialog.append_message(f"{pet_name()}的日記（{day}）", text)
 
   def start_learning(self, manual: bool = False):
     busy = self._busy()
@@ -1205,7 +1206,7 @@ class DesktopPet(QWidget):
     short = res.get("opener") or "我整理好今天的簡報了。"
     self.chat_history.append(("assistant", short))   # 對話歷史只記開場，不塞整份簡報
     chat_log.append("assistant", short, extra={"proactive": "greet", "briefing": res.get("path", "")})
-    self.chat_dialog.append_message("Evernight", res["text"])
+    self.chat_dialog.append_message(pet_name(), res["text"])
     if not self.chat_dialog.isVisible():
       self.chat_dialog.show()   # 只顯示，不搶走使用者正在用的視窗
     self.speech_label.setText("📰 今天的簡報整理好了")
@@ -1214,13 +1215,13 @@ class DesktopPet(QWidget):
     text = briefing.read(date.today())
     self.open_chat_dialog()
     if text:
-      self.chat_dialog.append_message("Evernight", text)
+      self.chat_dialog.append_message(pet_name(), text)
       if self.room:
         self.room.mark_briefing_seen()     # 看過了，信箱的燈熄掉
     elif self.brief_worker is not None and self.brief_worker.isRunning():
-      self.chat_dialog.append_message("Evernight", "簡報還在整理中，等我一下。")
+      self.chat_dialog.append_message(pet_name(), "簡報還在整理中，等我一下。")
     else:
-      self.chat_dialog.append_message("Evernight", "今天還沒有簡報（可能沒網路，或知識庫裡沒有新文章）。")
+      self.chat_dialog.append_message(pet_name(), "今天還沒有簡報（可能沒網路，或知識庫裡沒有新文章）。")
 
   def maybe_open_topic(self):
     if not self._greeted_today() and self.greet_tried_on != date.today():
@@ -1240,7 +1241,7 @@ class DesktopPet(QWidget):
       self.last_counted_proactive_at = self.last_proactive_notify_at
     self.chat_history.append(("assistant", text))
     chat_log.append("assistant", text, extra={"proactive": kind})
-    self.chat_dialog.append_message("Evernight", text)
+    self.chat_dialog.append_message(pet_name(), text)
     if not self.chat_dialog.isVisible():
       self.chat_dialog.show()   # 只顯示，不搶走使用者正在打字的視窗
     self.speech_label.setText("💬 " + (text[:16] + "…" if len(text) > 16 else text))
@@ -1362,7 +1363,7 @@ class DesktopPet(QWidget):
 
   def on_assistant_reply(self, reply_text: str):
     self._remember("assistant", reply_text)
-    self.chat_dialog.append_message("Evernight", reply_text)
+    self.chat_dialog.append_message(pet_name(), reply_text)
 
   def on_worker_finished(self, status_text: str):
     self.speech_label.setText(status_text)
@@ -1449,7 +1450,7 @@ class DesktopPet(QWidget):
       self.open_chat_dialog()
     elif chosen == action_agent_cmd:
       text, ok = QInputDialog.getText(
-          self, "AI Agent 任務輸入", "請告訴 Evernight 你想做什麼："
+          self, "AI Agent 任務輸入", f"請告訴{pet_name()}你想做什麼："
       )
       if ok and text.strip():
         self.handle_user_message(text.strip())

@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
+from app.pet_name import pet_name
 from app.kb.news_evidence import looks_simplified
 
 COOLDOWN_MINUTES = 60          # 主動訊息之間至少隔多久
@@ -70,7 +71,7 @@ def clean_reply(text: str, max_chars: int = MAX_CHARS) -> str:
   t = re.sub(r"```\w*", "", text or "").replace("```", "").strip()
   if not t or t.startswith("LLM 呼叫失敗") or looks_simplified(t):
     return ""
-  t = re.sub(r"^(?:Evernight|助手|回覆|訊息)\s*[:：]\s*", "", t)
+  t = re.sub(rf"^(?:{re.escape(pet_name())}|助手|回覆|訊息)\s*[:：]\s*", "", t)
   t = " ".join(l.strip() for l in t.splitlines() if l.strip())
   t = t.strip("「」\"'")
   if len(t) > max_chars:
