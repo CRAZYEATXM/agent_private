@@ -4,7 +4,7 @@
 每天（補寫前一天，或手動寫今天）：
 1. 程式整理那一天的事實：聊了什麼、做了哪些程式任務、哪些程式沒寫好（含原因）、學了哪些文章。
    事實一律由程式從紀錄檔整理，不讓模型自己回想，避免編出沒發生的事。
-2. 模型寫「給使用者看的日記」：Evernight 的口吻，記事加感想 → diary/日期.md（不會被搜尋到）
+2. 模型寫「給使用者看的日記」：她自己的口吻，記事加感想 → diary/日期.md（不會被搜尋到）
 3. 模型寫「反省與感想」：哪裡沒做好、原因、下次注意 → 和事實清單一起存成
    knowledge/memory/journal/日期.md（會進向量庫，聊天時想得起來；只留 JOURNAL_KEEP_DAYS 天）
 4. 模型決定要不要在 persona.txt 的「自我認識」新增或修改一條（一天最多一條、最多 MAX_TRAITS 條、
@@ -19,6 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 
 from app.paths import ROOT
+from app.pet_name import pet_name
 from app.life import chat_log
 from app.kb.kb_classify import DEFAULT_TOPICS_PATH, _parse_entries, load_topic_definitions
 from app.kb.news_evidence import looks_simplified
@@ -48,13 +49,14 @@ _TRAIT_PLACEHOLDERS = {"新的一條自我認識", "修改後的內容", "內容
 _TRAIT_TODO = re.compile(r"^我(?:需要|應該|應當|必須|要更|得更|要多|要加強|希望能|會努力)")
 _DATE_PREFIX = re.compile(r"^(?:20\d{2}-\d{2}-\d{2}\s*)+")
 
+_NAME_MARK = "{name}"      # persona.txt 裡代表名字的記號，放進提示詞時才換成 pet.json 的名字
 DEFAULT_CORE = [
-    "我叫 Evernight，是住在使用者電腦桌面上的 AI 夥伴，會聊天、上網找資料、幫忙寫程式",
+    f"我叫{_NAME_MARK}，是住在使用者電腦桌面上的 AI 夥伴，會聊天、上網找資料",
     "全程使用繁體中文",
     "不捏造沒發生過的事，不確定就直說",
 ]
-_CORE_HEAD = "[核心]（使用者可以改，Evernight 不會改）"
-_TRAIT_HEAD = "[自我認識]（Evernight 自己寫的，一天最多改一條）"
+_CORE_HEAD = "[核心]（使用者可以改，她自己不會改；{name} 會換成 pet.json 裡的名字）"
+_TRAIT_HEAD = "[自我認識]（她自己寫的，一天最多改一條）"
 
 
 # ───────────────────────── 個性設定 ─────────────────────────
@@ -76,7 +78,7 @@ def load_persona(path: str = PERSONA_PATH) -> tuple[list[str], list[str]]:
 
 
 def save_persona(core: list[str], traits: list[str], path: str = PERSONA_PATH) -> None:
-  lines = ["# Evernight 的個性設定", "", _CORE_HEAD] + [f"- {c}" for c in core]
+  lines = ["# 個性設定", "", _CORE_HEAD] + [f"- {c}" for c in core]
   lines += ["", _TRAIT_HEAD] + [f"- {t}" for t in traits]
   os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
   with open(path, "w", encoding="utf-8") as f:
@@ -88,10 +90,15 @@ def ensure_persona(path: str = PERSONA_PATH) -> None:
     save_persona(list(DEFAULT_CORE), [], path)
 
 
+def _fill_name(lines: list[str]) -> list[str]:
+  name = pet_name()
+  return [l.replace(_NAME_MARK, name) for l in lines]
+
+
 def persona_block(path: str = PERSONA_PATH) -> str:
   """放進聊天與日記提示詞的個性說明"""
   core, traits = load_persona(path)
-  out = "【你的基本設定】\n" + "\n".join(f"- {c}" for c in core) + "\n"
+  out = "【你的基本設定】\n" + "\n".join(f"- {c}" for c in _fill_name(core)) + "\n"
   if traits:
     out += ("【你對自己的認識（你自己從經歷中整理出來的，說話時自然地表現出來，不要逐條唸出來）】\n"
             + "\n".join(f"- {re.sub(r'（根據：.*?）$', '', t)}" for t in traits) + "\n")
@@ -250,7 +257,7 @@ def diary_material(facts: dict) -> str:
 def diary_prompt(facts: dict, persona: str) -> str:
   return (
       f"{persona}\n"
-      f"你是 Evernight，現在要寫 {facts['day'].isoformat()} 的私人日記，使用者會看到。\n"
+      f"你是{pet_name()}，現在要寫 {facts['day'].isoformat()} 的私人日記，使用者會看到。\n"
       "寫法：\n"
       "- 不用每件事都寫。從下面的材料裡挑你最在意的一兩件，寫得具體一點：發生了什麼、你當下怎麼想、"
       "你自己的看法或心情（可以開心、困惑、不服氣、好奇、吐槽）。\n"
@@ -265,7 +272,7 @@ def diary_prompt(facts: dict, persona: str) -> str:
 
 def reflection_prompt(facts: dict) -> str:
   return (
-      f"下面是 AI 助手 Evernight 在 {facts['day'].isoformat()} 的紀錄。請幫它寫給自己以後參考的反省與感想。\n"
+      f"下面是 AI 助手「{pet_name()}」在 {facts['day'].isoformat()} 的紀錄。請幫它寫給自己以後參考的反省與感想。\n"
       "只輸出 2～5 行，每行用「- 」開頭：\n"
       "- 反省：哪件事沒做好、可能的原因、下次要注意什麼（要具體，對應到紀錄裡的事）\n"
       "- 感想：從這天的對話或學到的文章裡，值得記住的一點\n"
@@ -278,7 +285,7 @@ def trait_prompt(core: list[str], traits: list[str], facts: dict, reflection: st
   numbered = "\n".join(f"{i}. {t}" for i, t in enumerate(traits, 1)) or "（目前還沒有）"
   full = len(traits) >= MAX_TRAITS
   return (
-      "你是 Evernight。下面是你目前對自己的認識，以及今天的經歷。\n"
+      f"你是{pet_name()}。下面是你目前對自己的認識，以及今天的經歷。\n"
       "想想今天的經歷有沒有讓你更了解「自己是什麼樣的存在」：你的興趣和好奇的事、喜歡或不喜歡什麼、"
       "說話的習慣、和使用者相處的樣子。例如使用者常問某類問題、你回答時特別投入，就可以寫成你的興趣。\n"
       "「需要改進什麼、下次要注意什麼」是反省，不是自我認識，不要寫在這裡（不要用「我需要」「我應該」開頭）。\n"
@@ -288,7 +295,7 @@ def trait_prompt(core: list[str], traits: list[str], facts: dict, reflection: st
       "NONE（今天沒有足夠的根據就選這個，不要硬寫）\n"
       "<> 的地方要換成你自己寫的內容，不要照抄格式裡的文字。\n"
       f"每條不超過 {MAX_TRAIT_CHARS} 字，用第一人稱「我」，要有今天的紀錄當根據，全程繁體中文。\n\n"
-      f"【我的基本設定（不能改）】\n" + "\n".join(f"- {c}" for c in core) + "\n"
+      f"【我的基本設定（不能改）】\n" + "\n".join(f"- {c}" for c in _fill_name(core)) + "\n"
       f"【我目前對自己的認識】\n{numbered}\n"
       f"【今天的紀錄】\n{facts_text(facts)}\n"
       f"【今天的反省與感想】\n{reflection or '（無）'}\n"
@@ -396,15 +403,15 @@ def write_day(day: date, llm: Callable, *, log_dir: str = chat_log.LOG_DIR, fail
   os.makedirs(diary_dir, exist_ok=True)
   res["diary_path"] = os.path.join(diary_dir, f"{day.isoformat()}.md")
   with open(res["diary_path"], "w", encoding="utf-8") as f:
-    f.write(f"# Evernight 的日記 — {day.isoformat()}\n\n{diary or '（今天的日記沒寫成，模型沒有回應）'}\n")
+    f.write(f"# {pet_name()}的日記 — {day.isoformat()}\n\n{diary or '（今天的日記沒寫成，模型沒有回應）'}\n")
   res["diary"] = diary
 
   os.makedirs(journal_dir, exist_ok=True)
   res["journal_path"] = os.path.join(journal_dir, f"{day.isoformat()}.md")
   with open(res["journal_path"], "w", encoding="utf-8") as f:
-    f.write(f"# Evernight 的日誌 {day.isoformat()}\n\n"
+    f.write(f"# {pet_name()}的日誌 {day.isoformat()}\n\n"
             f"## {day.isoformat()} 發生的事（程式整理）\n{facts_text(facts)}\n\n"
-            f"## {day.isoformat()} 的反省與感想（Evernight 自己寫的）\n{reflection or '- （這天沒有寫）'}\n")
+            f"## {day.isoformat()} 的反省與感想（{pet_name()}自己寫的）\n{reflection or '- （這天沒有寫）'}\n")
   prune_journal(today or date.today(), journal_dir=journal_dir)
 
   stamp = f"（根據：{day.isoformat()}"
