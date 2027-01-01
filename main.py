@@ -28,9 +28,11 @@ from workspace_paths import (
 
 # 本地 Ollama 服務位址與使用的模型名稱
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "qwen2.5-coder:7b-instruct"
-# 單次請求的 context 長度（token）。qwen2.5-coder 支援到 32k，8192 在一般顯卡上負擔不大
+MODEL_NAME = "qwen3.5:9b"
+# 單次請求的 context 長度（token）。越大越占顯存
 NUM_CTX = 8192
+# 放到顯卡的層數；99 = 全部。同時開遊戲而顯存不夠時改成 None，由 Ollama 自動分配
+NUM_GPU = 99
 # 角色說明：寫程式一律走下方的多腦管線（新建模組、修改既有檔案都是）
 
 # 單次回應最多產生幾個 token。沒有上限時，模型一旦陷入重複會一路生成到塞滿上下文，
@@ -2763,11 +2765,14 @@ class CodeAgent:
         "model": model or MODEL_NAME,
         "prompt": prompt,
         "stream": True,
+        # 不要先思考：思考也算在 num_predict 裡，短回覆會還沒回答就用完
+        "think": False,
         "options": {
             # 低 temperature 讓模型輸出格式與程式碼較穩定，減少亂發揮
             "temperature": temperature,
             # Ollama 預設 context 偏小，提示詞過長時會被默默截斷；明確放大
             "num_ctx": NUM_CTX,
+            **({} if NUM_GPU is None else {"num_gpu": NUM_GPU}),
             "num_predict": num_predict or NUM_PREDICT,
             # 遇到 OBSERVATION 立即停止，避免模型自己編造工具執行結果；
             # 空行後又開新的 THOUGHT 代表模型想連續做第二步，只取第一步即可
